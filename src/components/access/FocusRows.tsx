@@ -159,49 +159,89 @@ function FoldedChain({
       <FocusLineRow line={line} hideSrc={hideSrc} mutedDst={mutedDst} svcOverride={chip} />
       {open && (
         <div className="space-y-px py-1">
-          {summary.ports.map((l) =>
-            isMobile ? (
-              <div key={l.key} className="flex items-center justify-between gap-2 px-2.5 py-1 text-xs">
-                <SvcChip svc={l.service} names={l.serviceNames} />
-                <PortPolicyCell line={l} />
-              </div>
-            ) : (
-              <div key={l.key} className={cn("grid items-center gap-x-2 px-2 py-0.5 text-xs", FOCUS_GRID)}>
-                <div className="col-span-3" />
-                <div className="flex min-w-0 justify-end overflow-hidden pl-1 pr-2">
-                  <SvcChip svc={l.service} names={l.serviceNames} />
-                </div>
-                <div className="flex justify-end pl-1">
-                  <PortPolicyCell line={l} />
-                </div>
-              </div>
-            ),
-          )}
+          {summary.associated.map((l) => (
+            <ExpandedPortRow key={l.key} mobile={isMobile} svc={<SvcChip svc={l.service} names={l.serviceNames} />}>
+              <ActionBadge action={l.action} />
+              <PolicyCountBadge policies={l.policies} />
+            </ExpandedPortRow>
+          ))}
+          {summary.unassociated.length === 1 ? (
+            <ExpandedPortRow
+              mobile={isMobile}
+              svc={<SvcChip svc={summary.unassociated[0]!.service} names={summary.unassociated[0]!.serviceNames} />}
+            >
+              <ActionBadge action={summary.unassociated[0]!.action} />
+            </ExpandedPortRow>
+          ) : summary.unassociated.length > 1 ? (
+            <ExpandedPortRow
+              mobile={isMobile}
+              svc={
+                <span className="flex flex-nowrap items-center justify-end gap-1">
+                  {summary.unassociated.slice(0, 3).map((l) => (
+                    <span
+                      key={l.key}
+                      title={[...l.serviceNames, l.service].join(" ")}
+                      className="rounded bg-muted/60 px-1 font-mono text-[11px] text-muted-foreground"
+                    >
+                      {l.port === "any" ? l.service : l.port}
+                    </span>
+                  ))}
+                  {summary.unassociated.length > 3 && (
+                    <HoverCard openDelay={120} closeDelay={180}>
+                      <HoverCardTrigger asChild>
+                        <button type="button" className="px-0.5 text-[11px] text-muted-foreground hover:text-foreground">
+                          +{summary.unassociated.length - 3}
+                        </button>
+                      </HoverCardTrigger>
+                      <HoverCardContent align="end" collisionPadding={8} className="max-h-[60dvh] w-72 overflow-y-auto p-3">
+                        <div className="mb-2 text-xs font-medium">未关联端口 {summary.unassociated.length} 个</div>
+                        <ul className="space-y-1">
+                          {summary.unassociated.map((l) => (
+                            <li key={l.key}>
+                              <SvcChip svc={l.service} names={l.serviceNames} />
+                            </li>
+                          ))}
+                        </ul>
+                      </HoverCardContent>
+                    </HoverCard>
+                  )}
+                </span>
+              }
+            >
+              <ActionBadge action="unassociated" />
+              <span className="text-[10px] text-muted-foreground">×{summary.unassociated.length}</span>
+            </ExpandedPortRow>
+          ) : null}
         </div>
       )}
     </div>
   );
 }
 
-/** Per-port policy state shown in the policy-status column of an expanded chain. */
-function PortPolicyCell({ line }: { line: FocusLine }) {
-  if (line.policies.length === 0) return <ActionBadge action={line.action} />;
+/** One line of an expanded chain: service cell under the service column,
+ *  policy state under the policy-status column. */
+function ExpandedPortRow({
+  mobile,
+  svc,
+  children,
+}: {
+  mobile: boolean;
+  svc: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  if (mobile)
+    return (
+      <div className="flex items-start justify-between gap-2 px-2.5 py-1 text-xs">
+        <div className="min-w-0">{svc}</div>
+        <div className="flex shrink-0 items-center gap-1.5">{children}</div>
+      </div>
+    );
   return (
-    <span className="flex flex-wrap justify-end gap-1">
-      {line.policies.map((p) => (
-        <span
-          key={p.id}
-          className={cn(
-            "rounded border px-1 font-mono text-[10px]",
-            p.action === "deny"
-              ? "border-destructive/40 text-destructive"
-              : "border-emerald-500/40 text-emerald-700 dark:text-emerald-400",
-          )}
-        >
-          #{p.id} {p.action}
-        </span>
-      ))}
-    </span>
+    <div className={cn("grid items-center gap-x-2 px-2 py-0.5 text-xs", FOCUS_GRID)}>
+      <div className="col-span-3" />
+      <div className="flex min-w-0 justify-end overflow-hidden pl-1 pr-2">{svc}</div>
+      <div className="flex items-center justify-end gap-1.5 whitespace-nowrap pl-1">{children}</div>
+    </div>
   );
 }
 
