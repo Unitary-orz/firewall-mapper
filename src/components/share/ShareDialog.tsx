@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { Copy, Share2, Trash2 } from "lucide-react";
+import { Copy, Eye, EyeOff, Shuffle, Share2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -17,6 +17,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useConfigStore } from "@/lib/store";
 import { SHARE_DURATIONS, formatRemaining, type ShareDuration } from "@/lib/shareExpiry";
 import { createShare, listMyShares, revokeShare } from "@/lib/shares.functions";
+import { generateSharePassword } from "@/lib/sharePassword";
 
 const OWNER_KEY = "fw-share-owner-v1";
 
@@ -47,6 +48,7 @@ export function ShareDialog({ compact = false }: { compact?: boolean }) {
   const [open, setOpen] = useState(false);
   const [duration, setDuration] = useState<ShareDuration>("1d");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ token: string; expiresAt: string } | null>(null);
   const [mine, setMine] = useState<Mine[]>([]);
@@ -94,7 +96,6 @@ export function ShareDialog({ compact = false }: { compact?: boolean }) {
         },
       });
       setResult(r);
-      setPassword("");
       void refresh();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "生成失败");
@@ -117,7 +118,13 @@ export function ShareDialog({ compact = false }: { compact?: boolean }) {
   if (!raw || sharedUntil) return null;
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={(nextOpen) => {
+      setOpen(nextOpen);
+      if (!nextOpen) {
+        setPassword("");
+        setShowPassword(false);
+      }
+    }}>
       <DialogTrigger asChild>
         <Button size="sm" variant="ghost" className="h-9 shrink-0 gap-1.5 px-2 text-xs text-muted-foreground">
           <Share2 className="h-3.5 w-3.5" />
@@ -149,14 +156,29 @@ export function ShareDialog({ compact = false }: { compact?: boolean }) {
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="share-pw" className="text-xs">访问密码</Label>
-            <Input
-              id="share-pw"
-              type="password"
-              autoComplete="new-password"
-              placeholder="至少 4 位"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
+            <div className="flex min-w-0 items-center gap-2">
+              <Input
+                id="share-pw"
+                type={showPassword ? "text" : "password"}
+                autoComplete="new-password"
+                placeholder="至少 4 位"
+                value={password}
+                disabled={busy}
+                className="min-w-0 flex-1"
+                onChange={(e) => setPassword(e.target.value)}
+              />
+              <Button type="button" variant="ghost" size="icon" className="shrink-0"
+                aria-label={showPassword ? "隐藏密码" : "显示密码"}
+                title={showPassword ? "隐藏密码" : "显示密码"}
+                onClick={() => setShowPassword((v) => !v)}>
+                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </Button>
+              <Button type="button" variant="outline" size="icon" className="shrink-0"
+                aria-label="生成六位数字密码" title="生成六位数字密码" disabled={busy}
+                onClick={() => { setPassword(generateSharePassword()); setShowPassword(true); }}>
+                <Shuffle className="h-4 w-4" />
+              </Button>
+            </div>
           </div>
           <Button className="w-full" disabled={busy} onClick={onCreate}>
             {busy ? "生成中…" : "生成分享链接"}

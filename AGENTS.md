@@ -7,3 +7,4 @@
 - Resolve built-in services through the shared fallback catalog after configured services/groups; never inject synthetic definitions into imported configuration lists or counts.
 - Keep per-chain port presentation in a pure helper beside access components, separate from access matching; summarization must not alter policy association or candidate counts.
 - Config sharing stores the raw config in `config_shares` (RLS on, no policies) and is reached only through server functions in `src/lib/shares.functions.ts` using the admin client; shared configs load into the store as a non-persisted session. Why: shared firewall configs are sensitive and must be gated by token + password + expiry server-side.
+- Generate share passwords in a browser-safe helper using Web Crypto with rejection sampling, never Math.random; this keeps password generation secure and independently testable.
