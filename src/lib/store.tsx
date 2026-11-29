@@ -11,6 +11,11 @@ interface StoreCtx {
   clear: () => void;
   fileName?: string;
   updatedAt?: Date;
+  raw: string | null;
+  /** 正在查看的分享配置（不写入本地），记录到期时间 */
+  sharedUntil?: Date;
+  loadShared: (text: string, fileName: string | undefined, updatedAt: Date | undefined, expiresAt: Date) => void;
+  saveSharedLocally: () => void;
 }
 
 const Ctx = createContext<StoreCtx | null>(null);
@@ -23,6 +28,7 @@ export function ConfigStoreProvider({ children }: { children: React.ReactNode })
   const [raw, setRaw] = useState<string | null>(null);
   const [fileName, setFileName] = useState<string | undefined>(undefined);
   const [updatedAt, setUpdatedAt] = useState<Date | undefined>(undefined);
+  const [sharedUntil, setSharedUntil] = useState<Date | undefined>(undefined);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -42,6 +48,7 @@ export function ConfigStoreProvider({ children }: { children: React.ReactNode })
 
   const loadText = useCallback((text: string, name?: string) => {
     const now = new Date();
+    setSharedUntil(undefined);
     setRaw(text);
     setFileName(name);
     setUpdatedAt(now);
@@ -55,7 +62,18 @@ export function ConfigStoreProvider({ children }: { children: React.ReactNode })
     }
   }, []);
 
+  const loadShared = useCallback(
+    (text: string, name: string | undefined, t: Date | undefined, expiresAt: Date) => {
+      setRaw(text);
+      setFileName(name);
+      setUpdatedAt(t);
+      setSharedUntil(expiresAt);
+    },
+    [],
+  );
+
   const clear = useCallback(() => {
+    setSharedUntil(undefined);
     setRaw(null);
     setFileName(undefined);
     setUpdatedAt(undefined);
@@ -79,8 +97,11 @@ export function ConfigStoreProvider({ children }: { children: React.ReactNode })
   const value = useMemo<StoreCtx>(() => {
     // 保持 cfg 引用不变，以便复用分析缓存
     if (parsed.cfg) parsed.cfg.meta.fileName = fileName;
-    return { ...parsed, loadText, clear, fileName, updatedAt };
-  }, [parsed, fileName, updatedAt, loadText, clear]);
+    const saveSharedLocally = () => {
+      if (raw) loadText(raw, fileName);
+    };
+    return { ...parsed, loadText, clear, fileName, updatedAt, raw, sharedUntil, loadShared, saveSharedLocally };
+  }, [parsed, fileName, updatedAt, loadText, clear, raw, sharedUntil, loadShared]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

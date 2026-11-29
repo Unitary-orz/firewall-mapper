@@ -1,0 +1,1 @@
+ALTER TABLE public.config_shares ADD COLUMN password_hash text, ADD COLUMN password_salt text, ADD COLUMN failed_attempts integer NOT NULL DEFAULT 0;

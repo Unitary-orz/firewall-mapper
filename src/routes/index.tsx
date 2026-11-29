@@ -208,7 +208,7 @@ function IndexPage() {
           <CardTitle>上传防火墙配置</CardTitle>
           <CardDescription>
             支持 Topsec 风格 SYSCONFIG.TXT 文本配置。文件在浏览器本地解析，
-            <strong> 不会上传到任何服务器</strong>，可放心使用。
+            <strong> 仅在你主动分享时才会上传</strong>，可放心使用。
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">

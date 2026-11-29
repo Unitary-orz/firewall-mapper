@@ -2,6 +2,7 @@ import { Link, useLocation } from "@tanstack/react-router";
 import { Menu, Settings2 } from "lucide-react";
 import { useState } from "react";
 import { useConfigStore } from "@/lib/store";
+import { ShareDialog, SharedBanner } from "@/components/share/ShareDialog";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -203,6 +204,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             >
               防火墙配置审计台
             </Link>
+            <ShareDialog />
             <DisplaySettings />
             <div className="hidden shrink-0 items-center gap-2 text-xs text-muted-foreground sm:flex">
               {cfg ? (
@@ -256,6 +258,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </div>
       </header>
+      <SharedBanner />
       <main className="mx-auto max-w-[1400px] px-3 py-4 sm:px-4 sm:py-6">{children}</main>
     </div>
   );
