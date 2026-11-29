@@ -126,122 +126,82 @@ function FoldedChain({
   hideSrc?: boolean;
   mutedDst?: boolean;
 }) {
+  const isMobile = useIsMobile();
+  const [open, setOpen] = useState(false);
   const summary = useMemo(() => summarizeChain(chain), [chain]);
   const first = summary.ports[0]!;
   if (chain.length === 1) return <FocusLineRow line={first} hideSrc={hideSrc} mutedDst={mutedDst} />;
   const line: FocusLine = { ...first, action: summary.action, policies: summary.policies };
-  return (
-    <FocusLineRow
-      line={line}
-      hideSrc={hideSrc}
-      mutedDst={mutedDst}
-      svcOverride={<ChainPortsChip rows={summary.ports} />}
-    />
-  );
-}
-
-/** Single combined chip: first ports inline, the rest as +N; hover (or click to
- *  pin, tap on mobile) lists every port with the policies that cover it. */
-function ChainPortsChip({ rows }: { rows: FocusLine[] }) {
-  const isMobile = useIsMobile();
-  const [open, setOpen] = useState(false);
-  const [pinned, setPinned] = useState(false);
-  const shown = rows.slice(0, 2);
-  const rest = rows.length - shown.length;
-  const trigger = (
+  const shown = summary.ports.slice(0, 2);
+  const rest = summary.ports.length - shown.length;
+  const chip = (
     <button
       type="button"
-      aria-label={`查看 ${rows.length} 个端口及关联策略`}
-      onClick={() => {
-        if (isMobile) return setOpen((v) => !v);
-        setPinned((v) => !v);
-        setOpen(true);
-      }}
+      aria-expanded={open}
+      aria-label={`${open ? "收起" : "展开"} ${summary.ports.length} 个端口及关联策略`}
+      onClick={() => setOpen((v) => !v)}
       className={cn(
         "inline-flex min-w-0 max-w-full items-center gap-1 overflow-hidden rounded-md border border-dashed border-border/80 px-1 py-0.5 hover:border-primary/40",
-        pinned && "border-solid border-primary/50",
+        open && "border-solid border-primary/50 bg-primary/5",
       )}
     >
       {shown.map((l) => (
-        <span
-          key={l.key}
-          className="shrink-0 rounded bg-muted/60 px-1 font-mono text-[11px] text-foreground/80"
-        >
+        <span key={l.key} className="shrink-0 rounded bg-muted/60 px-1 font-mono text-[11px] text-foreground/80">
           {l.port === "any" ? l.service : l.port}
         </span>
       ))}
       {rest > 0 && <span className="shrink-0 px-0.5 text-[11px] text-muted-foreground">+{rest}</span>}
+      <ChevronDown className={cn("h-3 w-3 shrink-0 opacity-60 transition-transform", open && "rotate-180")} />
     </button>
   );
-  const details = (
-    <div>
-      <div className="mb-2 flex items-center justify-between gap-2 text-xs">
-        <span className="font-medium">端口与策略</span>
-        <span className="text-muted-foreground">{rows.length} 个端口</span>
-      </div>
-      <ul className="space-y-1.5">
-        {rows.map((l) => (
-          <li
-            key={l.key}
-            className="flex min-w-0 items-start justify-between gap-2 border-b border-border/60 pb-1.5 last:border-0 last:pb-0"
-          >
-            <SvcChip svc={l.service} names={l.serviceNames} />
-            <span className="flex shrink-0 flex-wrap justify-end gap-1">
-              {l.policies.length === 0 ? (
-                <span className="text-[10px] text-unassociated">未关联</span>
-              ) : (
-                l.policies.map((p) => (
-                  <span
-                    key={p.id}
-                    className={cn(
-                      "rounded border px-1 text-[10px] font-mono",
-                      p.action === "deny"
-                        ? "border-destructive/40 text-destructive"
-                        : "border-emerald-500/40 text-emerald-700 dark:text-emerald-400",
-                    )}
-                  >
-                    #{p.id} {p.action}
-                  </span>
-                ))
-              )}
-            </span>
-          </li>
-        ))}
-      </ul>
+  return (
+    <div className={cn(open && "rounded-md ring-1 ring-primary/20")}>
+      <FocusLineRow line={line} hideSrc={hideSrc} mutedDst={mutedDst} svcOverride={chip} />
+      {open && (
+        <div className="space-y-px py-1">
+          {summary.ports.map((l) =>
+            isMobile ? (
+              <div key={l.key} className="flex items-center justify-between gap-2 px-2.5 py-1 text-xs">
+                <SvcChip svc={l.service} names={l.serviceNames} />
+                <PortPolicyCell line={l} />
+              </div>
+            ) : (
+              <div key={l.key} className={cn("grid items-center gap-x-2 px-2 py-0.5 text-xs", FOCUS_GRID)}>
+                <div className="col-span-3" />
+                <div className="flex min-w-0 justify-end overflow-hidden pl-1 pr-2">
+                  <SvcChip svc={l.service} names={l.serviceNames} />
+                </div>
+                <div className="flex justify-end pl-1">
+                  <PortPolicyCell line={l} />
+                </div>
+              </div>
+            ),
+          )}
+        </div>
+      )}
     </div>
   );
-  const contentCls = "max-h-[65dvh] w-80 max-w-[calc(100vw-1.5rem)] overflow-y-auto p-3";
-  if (isMobile) {
-    return (
-      <Popover open={open} onOpenChange={setOpen}>
-        <PopoverTrigger asChild>{trigger}</PopoverTrigger>
-        <PopoverContent align="end" collisionPadding={8} className={contentCls}>
-          {details}
-        </PopoverContent>
-      </Popover>
-    );
-  }
+}
+
+/** Per-port policy state shown in the policy-status column of an expanded chain. */
+function PortPolicyCell({ line }: { line: FocusLine }) {
+  if (line.policies.length === 0) return <ActionBadge action={line.action} />;
   return (
-    <HoverCard
-      open={open || pinned}
-      onOpenChange={(v) => {
-        setOpen(v);
-        if (!v) setPinned(false);
-      }}
-      openDelay={120}
-      closeDelay={180}
-    >
-      <HoverCardTrigger asChild>{trigger}</HoverCardTrigger>
-      <HoverCardContent
-        align="end"
-        collisionPadding={8}
-        className={contentCls}
-        onEscapeKeyDown={() => setPinned(false)}
-        onPointerDownOutside={() => setPinned(false)}
-      >
-        {details}
-      </HoverCardContent>
-    </HoverCard>
+    <span className="flex flex-wrap justify-end gap-1">
+      {line.policies.map((p) => (
+        <span
+          key={p.id}
+          className={cn(
+            "rounded border px-1 font-mono text-[10px]",
+            p.action === "deny"
+              ? "border-destructive/40 text-destructive"
+              : "border-emerald-500/40 text-emerald-700 dark:text-emerald-400",
+          )}
+        >
+          #{p.id} {p.action}
+        </span>
+      ))}
+    </span>
   );
 }
 
