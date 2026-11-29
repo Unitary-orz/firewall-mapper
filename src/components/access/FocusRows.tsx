@@ -37,7 +37,7 @@ import {
 import { ObjectName } from "@/components/ObjectPreview";
 import { cn } from "@/lib/utils";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { presentChainPorts } from "./portPresentation";
+import { summarizeChain } from "./portPresentation";
 
 export function groupBy<T, K>(arr: T[], key: (t: T) => K): Map<K, T[]> {
   const m = new Map<K, T[]>();
@@ -126,81 +126,118 @@ function FoldedChain({
   hideSrc?: boolean;
   mutedDst?: boolean;
 }) {
-  const { visible, hidden } = useMemo(() => presentChainPorts(chain), [chain]);
+  const summary = useMemo(() => summarizeChain(chain), [chain]);
+  const first = summary.ports[0]!;
+  if (chain.length === 1) return <FocusLineRow line={first} hideSrc={hideSrc} mutedDst={mutedDst} />;
+  const line: FocusLine = { ...first, action: summary.action, policies: summary.policies };
   return (
-    <div className="space-y-1">
-      {visible.map((line, index) => (
-        <FocusLineRow
-          key={line.key}
-          line={line}
-          hideSrc={hideSrc}
-          mutedDst={mutedDst}
-          svcExtra={
-            index === visible.length - 1 && hidden.length > 0 ? (
-              <UnassocPortsChip rows={hidden} />
-            ) : null
-          }
-        />
-      ))}
-    </div>
+    <FocusLineRow
+      line={line}
+      hideSrc={hideSrc}
+      mutedDst={mutedDst}
+      svcOverride={<ChainPortsChip rows={summary.ports} />}
+    />
   );
 }
 
-function UnassocPortsChip({ rows }: { rows: FocusLine[] }) {
+/** Single combined chip: first ports inline, the rest as +N; hover (or click to
+ *  pin, tap on mobile) lists every port with the policies that cover it. */
+function ChainPortsChip({ rows }: { rows: FocusLine[] }) {
   const isMobile = useIsMobile();
   const [open, setOpen] = useState(false);
+  const [pinned, setPinned] = useState(false);
+  const shown = rows.slice(0, 2);
+  const rest = rows.length - shown.length;
   const trigger = (
-    <Button
+    <button
       type="button"
-      variant="outline"
-      size="sm"
-      aria-label={`查看 ${rows.length} 个未关联端口`}
-      onClick={() => setOpen((value) => !value)}
-      className="h-6 shrink-0 gap-1 rounded-md border-unassociated/35 bg-unassociated/5 px-1.5 text-[10px] font-normal text-unassociated hover:bg-unassociated/10 hover:text-unassociated"
+      aria-label={`查看 ${rows.length} 个端口及关联策略`}
+      onClick={() => {
+        if (isMobile) return setOpen((v) => !v);
+        setPinned((v) => !v);
+        setOpen(true);
+      }}
+      className={cn(
+        "inline-flex min-w-0 max-w-full items-center gap-1 overflow-hidden rounded-md border border-dashed border-border/80 px-1 py-0.5 hover:border-primary/40",
+        pinned && "border-solid border-primary/50",
+      )}
     >
-      +{rows.length} 未关联
-    </Button>
+      {shown.map((l) => (
+        <span
+          key={l.key}
+          className="shrink-0 rounded bg-muted/60 px-1 font-mono text-[11px] text-foreground/80"
+        >
+          {l.port === "any" ? l.service : l.port}
+        </span>
+      ))}
+      {rest > 0 && <span className="shrink-0 px-0.5 text-[11px] text-muted-foreground">+{rest}</span>}
+    </button>
   );
   const details = (
     <div>
       <div className="mb-2 flex items-center justify-between gap-2 text-xs">
-        <span className="font-medium">未关联端口</span>
-        <span className="text-muted-foreground">{rows.length} 个</span>
+        <span className="font-medium">端口与策略</span>
+        <span className="text-muted-foreground">{rows.length} 个端口</span>
       </div>
       <ul className="space-y-1.5">
-        {rows.map((line) => (
+        {rows.map((l) => (
           <li
-            key={line.key}
-            className="flex min-w-0 items-center justify-between gap-2 border-b border-border/60 pb-1.5 last:border-0 last:pb-0"
+            key={l.key}
+            className="flex min-w-0 items-start justify-between gap-2 border-b border-border/60 pb-1.5 last:border-0 last:pb-0"
           >
-            <SvcChip svc={line.service} names={line.serviceNames} />
-            <span className="shrink-0 text-[10px] text-muted-foreground">未关联策略</span>
+            <SvcChip svc={l.service} names={l.serviceNames} />
+            <span className="flex shrink-0 flex-wrap justify-end gap-1">
+              {l.policies.length === 0 ? (
+                <span className="text-[10px] text-unassociated">未关联</span>
+              ) : (
+                l.policies.map((p) => (
+                  <span
+                    key={p.id}
+                    className={cn(
+                      "rounded border px-1 text-[10px] font-mono",
+                      p.action === "deny"
+                        ? "border-destructive/40 text-destructive"
+                        : "border-emerald-500/40 text-emerald-700 dark:text-emerald-400",
+                    )}
+                  >
+                    #{p.id} {p.action}
+                  </span>
+                ))
+              )}
+            </span>
           </li>
         ))}
       </ul>
     </div>
   );
+  const contentCls = "max-h-[65dvh] w-80 max-w-[calc(100vw-1.5rem)] overflow-y-auto p-3";
   if (isMobile) {
     return (
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>{trigger}</PopoverTrigger>
-        <PopoverContent
-          align="end"
-          collisionPadding={8}
-          className="max-h-[65dvh] w-80 max-w-[calc(100vw-1.5rem)] overflow-y-auto p-3"
-        >
+        <PopoverContent align="end" collisionPadding={8} className={contentCls}>
           {details}
         </PopoverContent>
       </Popover>
     );
   }
   return (
-    <HoverCard open={open} onOpenChange={setOpen} openDelay={120} closeDelay={180}>
+    <HoverCard
+      open={open || pinned}
+      onOpenChange={(v) => {
+        setOpen(v);
+        if (!v) setPinned(false);
+      }}
+      openDelay={120}
+      closeDelay={180}
+    >
       <HoverCardTrigger asChild>{trigger}</HoverCardTrigger>
       <HoverCardContent
         align="end"
         collisionPadding={8}
-        className="max-h-[65dvh] w-80 max-w-[calc(100vw-1.5rem)] overflow-y-auto p-3"
+        className={contentCls}
+        onEscapeKeyDown={() => setPinned(false)}
+        onPointerDownOutside={() => setPinned(false)}
       >
         {details}
       </HoverCardContent>
@@ -217,6 +254,7 @@ export function FocusLineRow({
   hideSvc,
   mutedDst,
   svcExtra,
+  svcOverride,
 }: {
   line: FocusLine;
   hideSrc?: boolean;
@@ -224,6 +262,7 @@ export function FocusLineRow({
   hideSvc?: boolean;
   mutedDst?: boolean;
   svcExtra?: React.ReactNode;
+  svcOverride?: React.ReactNode;
 }) {
   const isMobile = useIsMobile();
   const hasNat = line.nat.length > 0 || line.snat.length > 0;
@@ -278,7 +317,7 @@ export function FocusLineRow({
         <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <span className="shrink-0 text-[10px] text-muted-foreground">服务</span>
-            {!hideSvc ? <SvcChip svc={line.service} names={line.serviceNames} /> : <Placeholder />}
+            {svcOverride ?? (!hideSvc ? <SvcChip svc={line.service} names={line.serviceNames} /> : <Placeholder />)}
             {svcExtra}
           </div>
           <div className="flex shrink-0 items-center justify-end gap-1.5">
@@ -316,7 +355,7 @@ export function FocusLineRow({
         )}
       </div>
       <div className="flex min-w-0 flex-wrap items-center justify-end gap-1 overflow-hidden pl-1 pr-2">
-        {!hideSvc ? <SvcChip svc={line.service} names={line.serviceNames} /> : <Placeholder />}
+        {svcOverride ?? (!hideSvc ? <SvcChip svc={line.service} names={line.serviceNames} /> : <Placeholder />)}
         {svcExtra}
       </div>
       <div className="flex shrink-0 items-center justify-end gap-1.5 whitespace-nowrap pl-1">
