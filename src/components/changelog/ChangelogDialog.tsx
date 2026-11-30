@@ -65,12 +65,20 @@ export function ChangelogDialog() {
                     <span className="text-xs text-muted-foreground">{e[key].length}</span>
                   </div>
                   <ul className="space-y-1.5">
-                    {e[key].map((t) => (
-                      <li key={t} className="flex gap-2 text-sm leading-relaxed">
-                        <span className={`mt-2 size-1.5 shrink-0 rounded-full ${dot}`} />
-                        <span className="min-w-0">{t}</span>
-                      </li>
-                    ))}
+                    {e[key].map((t) => {
+                      const i = t.indexOf("：");
+                      const tag = i > 0 && i <= 8 ? t.slice(0, i) : "";
+                      const body = tag ? t.slice(i + 1) : t;
+                      return (
+                        <li key={t} className="flex gap-2 text-sm leading-relaxed">
+                          <span className={`mt-2 size-1.5 shrink-0 rounded-full ${dot}`} />
+                          <span className="min-w-0">
+                            {tag && <span className="font-semibold text-foreground">{tag}：</span>}
+                            {body}
+                          </span>
+                        </li>
+                      );
+                    })}
                   </ul>
                 </div>
               ) : null,
