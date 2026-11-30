@@ -2,6 +2,7 @@ import { Link, useLocation } from "@tanstack/react-router";
 import { Menu, Settings2 } from "lucide-react";
 import { useState } from "react";
 import { useConfigStore } from "@/lib/store";
+import { AliasManager } from "@/components/aliases/AliasManager";
 import { ShareDialog, SharedBanner } from "@/components/share/ShareDialog";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -205,6 +206,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               防火墙配置审计台
             </Link>
             <ShareDialog />
+            <AliasManager />
             <DisplaySettings />
             <div className="hidden shrink-0 items-center gap-2 text-xs text-muted-foreground sm:flex">
               {cfg ? (

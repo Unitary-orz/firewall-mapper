@@ -1,4 +1,5 @@
 import { createFileRoute, useNavigate, useSearch } from "@tanstack/react-router";
+import { useIpAliases } from "@/lib/aliases";
 import { useMemo, useRef, useEffect, useState } from "react";
 import { useConfigStore } from "@/lib/store";
 import { EmptyConfig } from "@/components/EmptyConfig";
@@ -108,6 +109,7 @@ function SearchPage() {
 
   /* ---- search logic ---- */
 
+  const aliases = useIpAliases();
   const results = useMemo<GlobalSearchResults>(() => {
     const q = query.trim().toLowerCase();
     if (!cfg || !xr || !q) return { ...emptyResults, query: q };
@@ -120,6 +122,13 @@ function SearchPage() {
     if (isIp) {
       (xr.ipToNames.get(q) ?? []).forEach((n) => ipNames.add(n));
       findAddressesContainingIp(q, cfg).forEach((n) => ipNames.add(n));
+    }
+    // 自定义名称命中：把对应 IP 及包含它的对象一并当作命中（仅显示层别名）
+    for (const [ip, alias] of Object.entries(aliases)) {
+      if (!alias.toLowerCase().includes(q)) continue;
+      ipNames.add(ip);
+      (xr.ipToNames.get(ip) ?? []).forEach((n) => ipNames.add(n));
+      findAddressesContainingIp(ip, cfg).forEach((n) => ipNames.add(n));
     }
 
     const matchesAddressName = (name?: string) =>
@@ -206,7 +215,7 @@ function SearchPage() {
       natRules,
       natPools,
     };
-  }, [query, cfg, xr]);
+  }, [query, cfg, xr, aliases]);
 
   /* ---- compute tabs ---- */
 

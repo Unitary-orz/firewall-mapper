@@ -6,6 +6,8 @@ import { useConfigStore } from "@/lib/store";
 import { lookupIndex } from "@/lib/access";
 import { getBuiltinService } from "@/lib/builtinServices";
 import { useShowFullPortRange } from "@/lib/uiPrefs";
+import { useIpAliases, aliasFor, normalizeIp } from "@/lib/aliases";
+import { AliasForm } from "@/components/aliases/AliasManager";
 import { L, DescQuote } from "@/components/previewAtoms";
 import type {
   AddressGroup,
@@ -317,6 +319,7 @@ export function ObjectName({
   prefer?: ResolvePrefer;
 }) {
   const r = useResolve(name, prefer);
+  const aliases = useIpAliases();
   const isMobile = useIsMobile();
   const isEmpty = !name;
 
@@ -324,17 +327,44 @@ export function ObjectName({
     return <span className={`font-mono text-xs text-muted-foreground ${className}`}>—</span>;
   }
 
+  // 可设置自定义名称的单个 IP：字面 IP、单条主机地址对象或单地址 NAT 池
+  const singleIp =
+    r.kind === "literal-ip"
+      ? normalizeIp(name)
+      : r.addr && r.addr.entries.length === 1
+        ? normalizeIp(r.addr.entries[0].value)
+        : r.pool && (!r.pool.addressTo || r.pool.addressTo === r.pool.addressFrom)
+          ? normalizeIp(r.pool.addressFrom ?? "")
+          : null;
+  const alias = singleIp ? aliasFor(aliases, singleIp) : undefined;
+  const label = alias ? (
+    <>
+      {alias}
+      <span className="ml-1 text-[10px] text-muted-foreground">{singleIp}</span>
+    </>
+  ) : (
+    name
+  );
+
   const isLiteral =
     r.kind === "literal-any" || r.kind === "literal-ip" || r.kind === "literal-port";
 
-  const colorCls = isLiteral
-    ? "text-muted-foreground"
-    : r.kind === "unknown"
-      ? "text-destructive"
-      : "text-primary";
+  const colorCls = alias
+    ? "text-foreground"
+    : isLiteral
+      ? "text-muted-foreground"
+      : r.kind === "unknown"
+        ? "text-destructive"
+        : "text-primary";
 
   const details = (
     <div className="space-y-2">
+      {alias && (
+        <div className="flex items-baseline gap-2 rounded bg-muted/60 px-2 py-1">
+          <span className="min-w-0 flex-1 break-all text-sm font-semibold">{alias}</span>
+          <Badge tone="muted">自定义名称</Badge>
+        </div>
+      )}
       <div className="flex items-baseline gap-2">
         <span className="min-w-0 flex-1 break-all text-sm font-semibold">{r.name}</span>
         {!isLiteral && (
@@ -364,6 +394,14 @@ export function ObjectName({
           <GroupMembers members={r.svcGroup.members} prefer="service" />
         </div>
       )}
+      {singleIp && (
+        <div className="border-t border-border pt-2">
+          <div className="mb-1 text-[11px] text-muted-foreground">
+            {alias ? "修改" : "设置"}自定义名称（{singleIp}）
+          </div>
+          <AliasForm key={singleIp} ip={singleIp} />
+        </div>
+      )}
       {r.kind === "unknown" && (
         <div className="text-xs text-destructive">
           在配置中找不到该名称的定义，可能引用了已删除的对象。
@@ -381,7 +419,7 @@ export function ObjectName({
             aria-label={`查看 ${name} 的详情`}
             className={`inline max-w-full break-all text-left align-baseline font-mono text-xs ${colorCls} ${className}`}
           >
-            {name}
+            {label}
           </button>
         </PopoverTrigger>
         <PopoverContent
@@ -398,7 +436,7 @@ export function ObjectName({
   return (
     <HoverCard openDelay={120} closeDelay={80}>
       <HoverCardTrigger asChild>
-        <span className={`cursor-help font-mono text-xs ${colorCls} ${className}`}>{name}</span>
+        <span className={`cursor-help font-mono text-xs ${colorCls} ${className}`}>{label}</span>
       </HoverCardTrigger>
       <HoverCardContent
         className="max-h-96 w-96 max-w-[calc(100vw-1.5rem)] overflow-auto"
