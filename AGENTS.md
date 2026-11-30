@@ -10,3 +10,4 @@
 - Generate share passwords in a browser-safe helper using Web Crypto with rejection sampling, never Math.random; this keeps password generation secure and independently testable.
 - Custom IP names (`src/lib/aliases.ts`, localStorage) are display-only and take top display priority via `ObjectName`; never feed them into access/policy matching. Why: the user wants friendly labels without changing association results.
 - NAT summary addresses use non-interactive `ObjectName` inside their existing preview triggers. Why: aliases must stay consistent without nested triggers.
+- Version number and release notes live in `src/lib/changelog.ts` (APP_VERSION + CHANGELOG); bump both together. Why: one source for the header badge and the notes dialog.
