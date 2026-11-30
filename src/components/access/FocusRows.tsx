@@ -660,10 +660,18 @@ export function NatToken({ nat, snat = [] }: { nat: FlowDnatEntry[]; snat?: Flow
       <PopoverTrigger asChild>
         <button
           type="button"
-          className="inline-flex items-center gap-1 rounded-md border border-amber-500/40 bg-transparent px-2 py-0.5 font-mono text-[11px] text-amber-700 hover:bg-amber-500/5 dark:text-amber-300"
+          aria-label={`NAT 共 ${count} 条，点击查看全部`}
+          className="inline-flex min-w-0 max-w-full items-center gap-1 text-left"
         >
-          NAT × {count}
-          <ChevronDown className="h-3 w-3 opacity-70" />
+          {nat[0] ? (
+            <DnatLabel entry={nat[0]} showFull={showFull} plain />
+          ) : snat[0] ? (
+            <SnatLabel entry={snat[0]} plain />
+          ) : null}
+          <span className="inline-flex shrink-0 items-center gap-0.5 rounded-md border border-amber-500/40 bg-transparent px-1.5 py-0.5 font-mono text-[11px] text-amber-700 dark:text-amber-300">
+            +{count - 1}
+            <ChevronDown className="h-3 w-3 opacity-70" />
+          </span>
         </button>
       </PopoverTrigger>
       <PopoverContent align="center" className="w-[calc(100vw-1.5rem)] max-w-[28rem] p-2">
@@ -738,7 +746,15 @@ export function SnatTranslatedSource({
   return <span className={cn("text-muted-foreground", className)}>—</span>;
 }
 
-export function SnatLabel({ entry, block }: { entry: FlowSnatEntry; block?: boolean }) {
+export function SnatLabel({
+  entry,
+  block,
+  plain,
+}: {
+  entry: FlowSnatEntry;
+  block?: boolean;
+  plain?: boolean;
+}) {
   const isMobile = useIsMobile();
   const [showLineNo] = useShowLineNumbers();
   const rule = entry.rule;
@@ -801,6 +817,8 @@ export function SnatLabel({ entry, block }: { entry: FlowSnatEntry; block?: bool
     </span>
   );
 
+  if (plain) return trigger;
+
   if (isMobile) {
     return (
       <Popover>
@@ -847,10 +865,12 @@ export function DnatLabel({
   entry,
   showFull,
   block,
+  plain,
 }: {
   entry: FlowDnatEntry;
   showFull: boolean;
   block?: boolean;
+  plain?: boolean;
 }) {
   const [showLineNo] = useShowLineNumbers();
   const kind = entry.rule.kind === "source" ? "SNAT" : "DNAT";
@@ -955,6 +975,8 @@ export function DnatLabel({
       {entry.rule.disabled && <Badge tone="warn">disabled</Badge>}
     </span>
   );
+
+  if (plain) return trigger;
 
   return (
     <HoverCard open={open} onOpenChange={handleOpenChange} openDelay={120} closeDelay={80}>
