@@ -634,9 +634,21 @@ export function PolicyCountBadge({ policies }: { policies: FocusLine["policies"]
 
 // ---------- NatToken: direct / DNAT / SNAT / NAT×N ----------
 
+/** Disabled rules never lead: enabled entries sort first, order otherwise kept. */
+function enabledFirst<T extends { rule: { disabled?: boolean } }>(list: T[]): T[] {
+  return [...list].sort((a, b) => (a.rule.disabled ? 1 : 0) - (b.rule.disabled ? 1 : 0));
+}
+
 export function NatToken({ nat, snat = [] }: { nat: FlowDnatEntry[]; snat?: FlowSnatEntry[] }) {
   const [showFull] = useShowFullPortRange();
   const count = nat.length + snat.length;
+  const natShown = enabledFirst(nat);
+  const snatShown = enabledFirst(snat);
+  const first =
+    natShown.find((d) => !d.rule.disabled) ??
+    snatShown.find((s) => !s.rule.disabled) ??
+    natShown[0] ??
+    snatShown[0];
   if (count === 0) {
     return (
       <span
@@ -663,11 +675,12 @@ export function NatToken({ nat, snat = [] }: { nat: FlowDnatEntry[]; snat?: Flow
           aria-label={`NAT 共 ${count} 条，点击查看全部`}
           className="inline-flex min-w-0 max-w-full items-center gap-1 text-left"
         >
-          {nat[0] ? (
-            <DnatLabel entry={nat[0]} showFull={showFull} plain />
-          ) : snat[0] ? (
-            <SnatLabel entry={snat[0]} plain />
-          ) : null}
+          {first &&
+            ("entryAddr" in first ? (
+              <DnatLabel entry={first} showFull={showFull} plain />
+            ) : (
+              <SnatLabel entry={first} plain />
+            ))}
           <span className="inline-flex shrink-0 items-center gap-0.5 rounded-md border border-amber-500/40 bg-transparent px-1.5 py-0.5 font-mono text-[11px] text-amber-700 dark:text-amber-300">
             +{count - 1}
             <ChevronDown className="h-3 w-3 opacity-70" />
@@ -679,10 +692,10 @@ export function NatToken({ nat, snat = [] }: { nat: FlowDnatEntry[]; snat?: Flow
           NAT 规则
         </div>
         <div className="space-y-1">
-          {nat.map((d) => (
+          {natShown.map((d) => (
             <DnatLabel key={`${d.rule.id}@${d.rule.lineNo}`} entry={d} showFull={showFull} block />
           ))}
-          {snat.map((s) => (
+          {snatShown.map((s) => (
             <SnatLabel key={`${s.rule.id}@${s.rule.lineNo}`} entry={s} block />
           ))}
         </div>
