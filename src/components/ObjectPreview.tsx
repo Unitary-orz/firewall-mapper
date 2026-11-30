@@ -7,7 +7,6 @@ import { lookupIndex } from "@/lib/access";
 import { getBuiltinService } from "@/lib/builtinServices";
 import { useShowFullPortRange } from "@/lib/uiPrefs";
 import { useIpAliases, aliasFor, normalizeIp } from "@/lib/aliases";
-import { AliasForm } from "@/components/aliases/AliasManager";
 import { L, DescQuote } from "@/components/previewAtoms";
 import type {
   AddressGroup,
@@ -377,8 +376,7 @@ export function ObjectName({
       {r.description && <DescQuote>{r.description}</DescQuote>}
       {r.addr && <AddressEntries a={r.addr} />}
       {r.svc && <ServiceEntries s={r.svc} />}
-      {r.pool && <PoolDetail p={r.pool} />}
-      {r.addrGroup && (
+      {r.pool && <PoolDetail p={r.pool} />}      {r.addrGroup && (
         <div>
           <div className="mb-1 text-xs font-medium text-muted-foreground">
             成员（{r.addrGroup.members.length}）
@@ -392,14 +390,6 @@ export function ObjectName({
             成员（{r.svcGroup.members.length}）
           </div>
           <GroupMembers members={r.svcGroup.members} prefer="service" />
-        </div>
-      )}
-      {singleIp && (
-        <div className="border-t border-border pt-2">
-          <div className="mb-1 text-[11px] text-muted-foreground">
-            {alias ? "修改" : "设置"}自定义名称（{singleIp}）
-          </div>
-          <AliasForm key={singleIp} ip={singleIp} />
         </div>
       )}
       {r.kind === "unknown" && (
