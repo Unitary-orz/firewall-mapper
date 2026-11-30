@@ -595,9 +595,12 @@ export function PolicyCountBadge({ policies }: { policies: FocusLine["policies"]
       </PopoverTrigger>
       <PopoverContent align="start" className="w-[calc(100vw-1.5rem)] max-w-96 p-2">
         <div className="mb-1.5 text-[10px] uppercase tracking-wide text-muted-foreground">
-          命中策略
+          命中策略 · {policies.length}
         </div>
-        <div className="space-y-1">
+        <div
+          className="max-h-[min(60vh,26rem)] space-y-1 overflow-y-auto overscroll-contain pr-0.5"
+          onWheel={(e) => e.stopPropagation()}
+        >
           {policies.map((p) => (
             <div
               key={`${p.id}@${p.lineNo}`}
