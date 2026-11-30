@@ -312,10 +312,12 @@ export function ObjectName({
   name,
   className = "",
   prefer = "address",
+  interactive = true,
 }: {
   name: string;
   className?: string;
   prefer?: ResolvePrefer;
+  interactive?: boolean;
 }) {
   const r = useResolve(name, prefer);
   const aliases = useIpAliases();
@@ -355,6 +357,10 @@ export function ObjectName({
       : r.kind === "unknown"
         ? "text-destructive"
         : "text-primary";
+
+  if (!interactive) {
+    return <span className={`font-mono text-xs ${colorCls} ${className}`}>{label}</span>;
+  }
 
   const details = (
     <div className="space-y-2">

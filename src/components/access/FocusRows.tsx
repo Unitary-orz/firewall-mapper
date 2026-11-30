@@ -734,7 +734,7 @@ export function SnatTranslatedSource({
           interactive ? (
             <ObjectName name={primary} className="text-inherit" />
           ) : (
-            <span>{primary}</span>
+            <ObjectName name={primary} interactive={false} className="text-inherit" />
           )
         ) : (
           <span>出接口取址</span>
@@ -756,7 +756,7 @@ export function SnatTranslatedSource({
         className={cn("text-inherit", className)}
       />
     ) : (
-      <span className={className}>{rule.translatedSrc}</span>
+      <ObjectName name={rule.translatedSrc} prefer="nat-pool" interactive={false} className={className ?? ""} />
     );
   }
   return <span className={cn("text-muted-foreground", className)}>—</span>;
@@ -978,12 +978,12 @@ export function DnatLabel({
     >
       <span className="shrink-0 font-semibold text-amber-700 dark:text-amber-300">{kind}</span>
       <span className="min-w-0 truncate text-muted-foreground">
-        {entry.entryAddr}
+        <ObjectName name={entry.entryAddr} interactive={false} className="text-inherit" />
         {svcTok(entryGroup, entryPorts, entryCount)}
       </span>
       <ArrowRight className="h-3 w-3 shrink-0 text-amber-600 dark:text-amber-400" />
       <span className="min-w-0 truncate text-amber-700 dark:text-amber-300">
-        {entry.rule.translatedPool}
+        <ObjectName name={entry.rule.translatedPool} prefer="nat-pool" interactive={false} className="text-inherit" />
         {!backendSame &&
           backendPorts !== entryPorts &&
           svcTok(backendGroup, backendPorts, backendGroup && !entryGroup ? groupMembers.length : 0)}

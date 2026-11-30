@@ -34,14 +34,14 @@ export function AliasForm({ ip: initialIp = "", onDone }: { ip?: string; onDone?
     >
       <Input
         aria-label="IP"
-        placeholder="172.23.51.138"
+        placeholder="如：192.0.2.10"
         value={ip}
         onChange={(e) => setIp(e.target.value)}
         className="h-8 font-mono text-xs"
       />
       <Input
         aria-label="自定义名称"
-        placeholder="如：防火墙内网IP"
+        placeholder="如：应用服务器"
         value={name}
         onChange={(e) => setName(e.target.value)}
         className="h-8 text-xs"

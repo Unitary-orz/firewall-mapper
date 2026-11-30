@@ -9,3 +9,4 @@
 - Config sharing stores the raw config in `config_shares` (RLS on, no policies) and is reached only through server functions in `src/lib/shares.functions.ts` using the admin client; shared configs load into the store as a non-persisted session. Why: shared firewall configs are sensitive and must be gated by token + password + expiry server-side.
 - Generate share passwords in a browser-safe helper using Web Crypto with rejection sampling, never Math.random; this keeps password generation secure and independently testable.
 - Custom IP names (`src/lib/aliases.ts`, localStorage) are display-only and take top display priority via `ObjectName`; never feed them into access/policy matching. Why: the user wants friendly labels without changing association results.
+- NAT summary addresses use non-interactive `ObjectName` inside their existing preview triggers. Why: aliases must stay consistent without nested triggers.
