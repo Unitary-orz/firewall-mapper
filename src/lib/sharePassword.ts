@@ -3,7 +3,7 @@ const DIGITS = "23456789";
 const LETTERS = "ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz";
 const ALPHABET = DIGITS + LETTERS;
 
-export const SHARE_PASSWORD_LENGTH = 10;
+export const SHARE_PASSWORD_LENGTH = 6;
 
 function randomIndex(max: number): number {
   const limit = Math.floor(2 ** 32 / max) * max;

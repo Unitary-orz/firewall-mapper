@@ -195,7 +195,7 @@ export function ShareDialog({ compact = false }: { compact?: boolean }) {
                 size="icon"
                 className="shrink-0"
                 aria-label="生成随机密码（数字加字母）"
-                title="生成 10 位数字加字母随机密码"
+                title="生成 6 位数字加字母随机密码"
                 disabled={busy}
                 onClick={() => {
                   setPassword(generateSharePassword());
@@ -206,7 +206,7 @@ export function ShareDialog({ compact = false }: { compact?: boolean }) {
               </Button>
             </div>
             <p className="text-xs text-muted-foreground">
-              随机密码为 10 位数字加字母，不含易混字符。
+              随机密码为 6 位数字加字母，不含易混字符。
             </p>
           </div>
           <Button className="w-full" disabled={busy} onClick={onCreate}>
