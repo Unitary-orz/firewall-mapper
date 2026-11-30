@@ -313,11 +313,14 @@ export function ObjectName({
   className = "",
   prefer = "address",
   interactive = true,
+  showIp = false,
 }: {
   name: string;
   className?: string;
   prefer?: ResolvePrefer;
   interactive?: boolean;
+  /** 有自定义名称时，是否在名称后附带原 IP（同字号、柔和色） */
+  showIp?: boolean;
 }) {
   const r = useResolve(name, prefer);
   const aliases = useIpAliases();
@@ -341,7 +344,7 @@ export function ObjectName({
   const label = alias ? (
     <>
       {alias}
-      <span className="ml-1 text-[10px] text-muted-foreground">{singleIp}</span>
+      {showIp && <span className="ml-1 text-muted-foreground">{singleIp}</span>}
     </>
   ) : (
     name
@@ -359,7 +362,11 @@ export function ObjectName({
         : "text-primary";
 
   if (!interactive) {
-    return <span className={`font-mono text-xs ${colorCls} ${className}`}>{label}</span>;
+    return (
+      <span title={alias ? singleIp ?? undefined : undefined} className={`font-mono text-xs ${colorCls} ${className}`}>
+        {label}
+      </span>
+    );
   }
 
   const details = (
@@ -369,6 +376,9 @@ export function ObjectName({
           <span className="min-w-0 flex-1 break-all text-sm font-semibold">{alias}</span>
           <Badge tone="muted">自定义名称</Badge>
         </div>
+      )}
+      {alias && singleIp && (
+        <div className="font-mono text-xs text-muted-foreground">IP {singleIp}</div>
       )}
       <div className="flex items-baseline gap-2">
         <span className="min-w-0 flex-1 break-all text-sm font-semibold">{r.name}</span>
