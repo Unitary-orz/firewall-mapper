@@ -57,6 +57,13 @@ export function downloadExcel(filename: string, tables: ExportTable[]) {
   tables.forEach((table) => {
     const aoa = [table.headers, ...table.rows];
     const ws = XLSX.utils.aoa_to_sheet(aoa);
+    ws["!cols"] = table.headers.map((h, c) => {
+      const len = Math.max(h.length * 2, ...table.rows.slice(0, 500).map((r) => String(r[c] ?? "").length));
+      return { wch: Math.min(48, Math.max(8, len + 2)) };
+    });
+    if (table.rows.length > 0) {
+      ws["!autofilter"] = { ref: XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: table.rows.length, c: table.headers.length - 1 } }) };
+    }
     const sheetName = sanitizeSheetName(table.label, usedNames);
     XLSX.utils.book_append_sheet(wb, ws, sheetName);
   });

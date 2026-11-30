@@ -48,6 +48,10 @@ import {
   filterAccessLinesByAssociation,
   filterAccessLinesByObject,
 } from "@/lib/accessFilters";
+import { buildAccessExportTables } from "@/lib/accessExport";
+import { downloadExcel } from "@/lib/export";
+import { useIpAliases } from "@/lib/aliases";
+import { Download } from "lucide-react";
 interface SearchParams {
   focus?: FocusType;
   id?: string;
@@ -100,7 +104,8 @@ const FOCUS_PLACEHOLDER: Record<FocusType, string> = {
 };
 
 function AccessGraphPage() {
-  const { cfg, xr } = useConfigStore();
+  const { cfg, xr, updatedAt } = useConfigStore();
+  const aliases = useIpAliases();
   const search = useSearch({ from: "/access-graph" });
   const navigate = useNavigate({ from: "/access-graph" });
 
@@ -163,6 +168,22 @@ function AccessGraphPage() {
   );
 
   if (!cfg) return <EmptyConfig />;
+
+  const exportExcel = () => {
+    const tables = buildAccessExportTables(lines, cfg, aliases, {
+      focusLabel: FOCUS_LABEL[focus],
+      focusId: id,
+      objectQuery,
+      hideUnassociated,
+      showDisabled,
+      fileName: cfg.meta.fileName,
+      updatedAt,
+    });
+    const d = new Date();
+    const date = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
+    const safe = id.replace(/[\\/:*?"<>|\s]+/g, "_").slice(0, 40);
+    downloadExcel(`访问关系_${safe}_${date}.xlsx`, tables);
+  };
 
   return (
     <div className="space-y-4">
@@ -259,6 +280,17 @@ function AccessGraphPage() {
             </span>
           )}
         </label>
+        <Button
+          type="button"
+          variant="outline"
+          className="h-10 sm:h-9"
+          disabled={!id || lines.length === 0}
+          title={id ? `按当前筛选导出 ${lines.length} 条访问路径` : "先选择一个分析对象"}
+          onClick={exportExcel}
+        >
+          <Download className="mr-1.5 h-3.5 w-3.5" />
+          导出 Excel
+        </Button>
       </div>
 
       {!id ? (

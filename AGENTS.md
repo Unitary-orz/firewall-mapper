@@ -11,3 +11,4 @@
 - Custom IP names (`src/lib/aliases.ts`, localStorage) are display-only and take top display priority via `ObjectName`; never feed them into access/policy matching. Why: the user wants friendly labels without changing association results.
 - NAT summary addresses use non-interactive `ObjectName` inside their existing preview triggers. Why: aliases must stay consistent without nested triggers.
 - Version number and release notes live in `src/lib/changelog.ts` (APP_VERSION + CHANGELOG); bump both together. Why: one source for the header badge and the notes dialog.
+- Access-relationship export is built by the pure `buildAccessExportTables` (src/lib/accessExport.ts) from the page's final visible lines; it never re-runs matching. Why: export must match exactly what the current filters show.
