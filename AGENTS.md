@@ -13,4 +13,3 @@
 - Version number and release notes live in `src/lib/changelog.ts` (APP_VERSION + CHANGELOG); bump both together. Why: one source for the header badge and the notes dialog.
 - Access-relationship export is built by the pure `buildAccessExportTables` (src/lib/accessExport.ts) from the page's final visible lines; it never re-runs matching. Why: export must match exactly what the current filters show.
 - Focusing a source/destination object also lists paths whose object fully covers it (any, enclosing subnet/range), narrowed to the policies whose src/dst fully contains the focused object. Why: broad rules apply to it, but other sources' policies must not show as hits.
-- Service-focused access view groups by destination by default and by source via the `group=src` URL param; both use the same lines so counts and export stay identical. Why: shows both "where the port is open" and "who reaches it" without duplicating rows.

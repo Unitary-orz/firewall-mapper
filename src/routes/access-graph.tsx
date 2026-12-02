@@ -60,8 +60,6 @@ interface SearchParams {
   src?: string;
   dst?: string;
   svc?: string;
-  /** Service focus grouping: by destination (default) or by source. */
-  group?: "src" | "dst";
 }
 
 export const Route = createFileRoute("/access-graph")({
@@ -89,7 +87,6 @@ export const Route = createFileRoute("/access-graph")({
       src: typeof s.src === "string" ? s.src : undefined,
       dst: typeof s.dst === "string" ? s.dst : undefined,
       svc: typeof s.svc === "string" ? s.svc : undefined,
-      group: s.group === "src" ? "src" : undefined,
     };
   },
   component: AccessGraphPage,
@@ -653,22 +650,11 @@ function DstFocusView({ dst, lines }: { dst: string; lines: FocusLine[] }) {
 // ---------- Service focus: grouped by dst ----------
 
 function SvcFocusView({ svc, lines }: { svc: string; lines: FocusLine[] }) {
-  const search = useSearch({ from: "/access-graph" });
-  const navigate = useNavigate({ from: "/access-graph" });
-  const groupKey: "src" | "dst" = search.group === "src" ? "src" : "dst";
-  const groups = useMemo(() => groupBy(lines, (l) => l[groupKey]), [lines, groupKey]);
-  const dstCount = useMemo(() => new Set(lines.map((l) => l.dst)).size, [lines]);
-  const srcCount = useMemo(() => new Set(lines.map((l) => l.src)).size, [lines]);
+  const byDst = useMemo(() => groupBy(lines, (l) => l.dst), [lines]);
   const serviceNames = useMemo(
     () => [...new Set(lines.flatMap((line) => line.serviceNames))],
     [lines],
   );
-  const setGroup = (g: "src" | "dst") =>
-    navigate({
-      to: ".",
-      search: (prev) => ({ ...prev, group: g === "src" ? "src" : undefined }),
-      replace: true,
-    });
   return (
     <div className="space-y-3">
       <FocusHeader
@@ -677,42 +663,15 @@ function SvcFocusView({ svc, lines }: { svc: string; lines: FocusLine[] }) {
         serviceNames={serviceNames}
         lines={lines}
       />
-      <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-        <span>
-          {dstCount} 个目的 · {srcCount} 个来源
-        </span>
-        <div role="group" aria-label="分组方式" className="inline-flex rounded-md border p-0.5 sm:ml-auto">
-          {(
-            [
-              ["dst", "按目的"],
-              ["src", "按来源"],
-            ] as const
-          ).map(([g, label]) => (
-            <button
-              key={g}
-              type="button"
-              aria-pressed={groupKey === g}
-              onClick={() => setGroup(g)}
-              className={`rounded px-2 py-0.5 ${
-                groupKey === g
-                  ? "bg-secondary font-medium text-foreground"
-                  : "hover:text-foreground"
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-      </div>
-      {[...groups.entries()].map(([key, rows]) => (
-        <FocusCard key={key}>
-          <div className="mb-2 flex min-w-0 flex-wrap items-center gap-2 text-xs text-muted-foreground">
-            <span className="shrink-0">{groupKey === "dst" ? "目的" : "来源"}</span>
-            <NodeChip name={key} role={groupKey} />
+      {[...byDst.entries()].map(([dst, rows]) => (
+        <FocusCard key={dst}>
+          <div className="mb-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+            <span>目的</span>
+            <NodeChip name={dst} role="dst" />
             <GroupSummary rows={rows} />
           </div>
           <FocusLineHead />
-          <FocusLineStack rows={sortRows(rows)} hideSrc={false} mutedDst={groupKey === "dst"} noFold />
+          <FocusLineStack rows={sortRows(rows)} hideSrc={false} mutedDst noFold />
         </FocusCard>
       ))}
     </div>
