@@ -59,13 +59,13 @@ export function ChangelogDialog() {
               <EntryBody entry={e} />
             </section>
           ) : (
-            <details key={e.version} className="group rounded-lg border">
-              <summary className="flex cursor-pointer list-none items-baseline gap-2 px-3 py-2 [&::-webkit-details-marker]:hidden">
+            <details key={e.version} className="group">
+              <summary className="flex cursor-pointer list-none items-baseline gap-2 py-2 [&::-webkit-details-marker]:hidden">
                 <ChevronRight className="size-4 self-center text-muted-foreground transition-transform group-open:rotate-90" />
                 <span className="font-semibold">V{e.version}</span>
                 <span className="text-xs text-muted-foreground">{e.date}</span>
               </summary>
-              <div className="space-y-4 px-3 pb-3">
+              <div className="space-y-4 pb-3">
                 <EntryBody entry={e} />
               </div>
             </details>
