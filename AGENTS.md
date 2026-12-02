@@ -12,3 +12,4 @@
 - NAT summary addresses use non-interactive `ObjectName` inside their existing preview triggers. Why: aliases must stay consistent without nested triggers.
 - Version number and release notes live in `src/lib/changelog.ts` (APP_VERSION + CHANGELOG); bump both together. Why: one source for the header badge and the notes dialog.
 - Access-relationship export is built by the pure `buildAccessExportTables` (src/lib/accessExport.ts) from the page's final visible lines; it never re-runs matching. Why: export must match exactly what the current filters show.
+- Focusing a source/destination object also lists paths whose object fully covers it (any, enclosing subnet/range). Why: broad NAT/policy rules really apply to the focused object.

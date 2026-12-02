@@ -1222,7 +1222,8 @@ export function filterLinesByFocus(
   return lines.filter((l) => {
     if (focus === "src") {
       if (id === "any") return l.src === "any";
-      if (l.src === "any") return false;
+      // A broader object (any, a covering subnet/range) also applies to this one.
+      if (cfg ? addrFullyCovers(l.src, id, cfg) : l.src === "any") return true;
       if (l.src === id) return true;
       if (expand && expand.has(l.src)) return true;
       if (cfg) {
@@ -1234,7 +1235,8 @@ export function filterLinesByFocus(
     }
     if (focus === "dst") {
       if (id === "any") return l.dst === "any";
-      if (l.dst === "any") return false;
+      // A broader object (any, a covering subnet/range) also applies to this one.
+      if (cfg ? addrFullyCovers(l.dst, id, cfg) : l.dst === "any") return true;
       if (l.dst === id) return true;
       if (expand && expand.has(l.dst)) return true;
       if (cfg) {
