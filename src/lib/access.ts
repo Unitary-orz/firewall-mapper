@@ -903,7 +903,7 @@ export function portCovers(outer: string, inner: string): boolean {
 /** Full containment used only when collapsing a duplicate Direct row. Unlike
  * policy association, overlap is not enough: a broader direct path must stay
  * visible for the sources, destinations or ports not covered by NAT. */
-function addrFullyCovers(outer: string, inner: string, cfg: ParsedConfig): boolean {
+export function addrFullyCovers(outer: string, inner: string, cfg: ParsedConfig): boolean {
   if (outer === "any") return true;
   if (inner === "any") return false;
   if (outer === inner) return true;
@@ -1231,7 +1231,7 @@ export function filterLinesByFocus(
     const side = focus === "src" ? l.src : l.dst;
     if (side === id) return l;
     const policies = l.policies.filter((p) =>
-      addrMatches(focus === "src" ? p.srcAddr : p.dstAddr, id, cfg),
+      addrFullyCovers(focus === "src" ? p.srcAddr : p.dstAddr, id, cfg),
     );
     if (policies.length === l.policies.length) return l;
     const natRow = l.action === "associated" || l.action === "unassociated";
