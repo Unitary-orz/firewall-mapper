@@ -1,4 +1,4 @@
-export const APP_VERSION = "2.0";
+export const APP_VERSION = "2.1";
 
 /** One change: a short verb label plus a one-sentence description. */
 export type ChangeItem = { tag: string; text: string };
@@ -12,6 +12,20 @@ export type ChangelogEntry = {
 };
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "2.1",
+    date: "2026-12-02",
+    added: [
+      { tag: "统计放行 / 拒绝", text: "访问关系每个分组和焦点标题显示 permit、deny 策略数量，为 0 时不显示。" },
+    ],
+    improved: [
+      { tag: "突出拒绝路径", text: "命中策略全是 deny 的路径以红色样式标出，分组显示“拒绝路径 N”。" },
+    ],
+    fixed: [
+      { tag: "补全宽泛路径", text: "按来源或目的查看时，包含 any、覆盖该对象的网段或范围的路径，不再漏掉实际可通的访问。" },
+      { tag: "校准命中策略", text: "只计入完整包含所选来源 / 目的的策略，其他来源的策略不再误显示为命中。" },
+    ],
+  },
   {
     version: "2.0",
     date: "2026-11-30",

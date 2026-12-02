@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Sparkles, TrendingUp, Wrench } from "lucide-react";
+import { ChevronRight, Sparkles, TrendingUp, Wrench } from "lucide-react";
+import type { ChangelogEntry } from "@/lib/changelog";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { APP_VERSION, CHANGELOG } from "@/lib/changelog";
 
@@ -48,39 +49,60 @@ export function ChangelogDialog() {
         <DialogHeader>
           <DialogTitle>更新说明</DialogTitle>
         </DialogHeader>
-        {CHANGELOG.map((e) => (
-          <section key={e.version} className="space-y-4">
-            <div className="flex items-baseline gap-2">
-              <span className="text-lg font-semibold">V{e.version}</span>
-              <span className="text-xs text-muted-foreground">{e.date}</span>
-            </div>
-            {groups.map(({ key, label, Icon, tone, dot }) =>
-              e[key].length ? (
-                <div key={key} className="rounded-lg border p-3">
-                  <div className="mb-2 flex items-center gap-2">
-                    <span className={`flex size-7 items-center justify-center rounded-full ${tone}`}>
-                      <Icon className="size-4" />
-                    </span>
-                    <span className="text-sm font-semibold">{label}</span>
-                    <span className="text-xs text-muted-foreground">{e[key].length}</span>
-                  </div>
-                  <ul className="space-y-1.5">
-                    {e[key].map(({ tag, text }) => (
-                      <li key={tag} className="flex gap-2 text-sm leading-relaxed">
-                        <span className={`mt-2 size-1.5 shrink-0 rounded-full ${dot}`} />
-                        <span className="min-w-0">
-                          <span className="font-semibold text-foreground">{tag}：</span>
-                          {text}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ) : null,
-            )}
-          </section>
-        ))}
+        {CHANGELOG.map((e, i) =>
+          i === 0 ? (
+            <section key={e.version} className="space-y-4">
+              <div className="flex items-baseline gap-2">
+                <span className="text-lg font-semibold">V{e.version}</span>
+                <span className="text-xs text-muted-foreground">{e.date}</span>
+              </div>
+              <EntryBody entry={e} />
+            </section>
+          ) : (
+            <details key={e.version} className="group rounded-lg border">
+              <summary className="flex cursor-pointer list-none items-baseline gap-2 px-3 py-2 [&::-webkit-details-marker]:hidden">
+                <ChevronRight className="size-4 self-center text-muted-foreground transition-transform group-open:rotate-90" />
+                <span className="font-semibold">V{e.version}</span>
+                <span className="text-xs text-muted-foreground">{e.date}</span>
+              </summary>
+              <div className="space-y-4 px-3 pb-3">
+                <EntryBody entry={e} />
+              </div>
+            </details>
+          ),
+        )}
       </DialogContent>
     </Dialog>
+  );
+}
+
+function EntryBody({ entry: e }: { entry: ChangelogEntry }) {
+  return (
+    <>
+      {groups.map(({ key, label, Icon, tone, dot }) =>
+        e[key].length ? (
+          <div key={key} className="rounded-lg border p-3">
+            <div className="mb-2 flex items-center gap-2">
+              <span className={`flex size-7 items-center justify-center rounded-full ${tone}`}>
+                <Icon className="size-4" />
+              </span>
+              <span className="text-sm font-semibold">{label}</span>
+              <span className="text-xs text-muted-foreground">{e[key].length}</span>
+            </div>
+            <ul className="space-y-1.5">
+              {e[key].map(({ tag, text }) => (
+                <li key={tag} className="flex gap-2 text-sm leading-relaxed">
+                  <span className={`mt-2 size-1.5 shrink-0 rounded-full ${dot}`} />
+                  <span className="min-w-0">
+                    <span className="font-semibold text-foreground">{tag}：</span>
+                    {text}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null,
+      )}
+    </>
   );
 }
