@@ -1,3 +1,34 @@
+type PolicyLike = { id?: string; action: string };
+type LineLike = { action: string; policies: readonly PolicyLike[] };
+
+/** A path whose hit policies are all deny must read as denied even when the
+ *  row itself came from a NAT rule (whose own action is only 已关联/未关联).
+ *  Pure presentation: it never changes which policies were matched. */
+export function lineVerdict(line: LineLike): string {
+  const hasPermit = line.policies.some((p) => p.action === "permit");
+  const hasDeny =
+    line.policies.some((p) => p.action === "deny") ||
+    (line.policies.length === 0 && line.action === "deny");
+  if (!hasPermit && hasDeny) return "deny";
+  return line.action;
+}
+
+/** permit / deny counts for a group, de-duplicated by policy id. */
+export function countPolicyActions(
+  lines: readonly { policies: readonly PolicyLike[] }[],
+): { permit: number; deny: number } {
+  const permit = new Set<string>();
+  const deny = new Set<string>();
+  for (const line of lines) {
+    for (const p of line.policies) {
+      const key = p.id ?? p.action;
+      if (p.action === "permit") permit.add(key);
+      else if (p.action === "deny") deny.add(key);
+    }
+  }
+  return { permit: permit.size, deny: deny.size };
+}
+
 /** Collapse one chain (same source / NAT / destination) into a single row:
  *  ports ordered associated-first, policies de-duplicated by id. Pure display
  *  helper — it never changes how policies were matched. */

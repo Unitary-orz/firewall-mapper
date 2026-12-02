@@ -37,7 +37,7 @@ import {
 import { ObjectName } from "@/components/ObjectPreview";
 import { cn } from "@/lib/utils";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { summarizeChain } from "./portPresentation";
+import { lineVerdict, summarizeChain } from "./portPresentation";
 
 export function groupBy<T, K>(arr: T[], key: (t: T) => K): Map<K, T[]> {
   const m = new Map<K, T[]>();
@@ -161,7 +161,7 @@ function FoldedChain({
         <div className="space-y-px py-1">
           {summary.associated.map((l) => (
             <ExpandedPortRow key={l.key} mobile={isMobile} svc={<SvcChip svc={l.service} names={l.serviceNames} />}>
-              <ActionBadge action={l.action} />
+              <ActionBadge action={lineVerdict(l)} />
               <PolicyCountBadge policies={l.policies} />
             </ExpandedPortRow>
           ))}
@@ -266,22 +266,28 @@ export function FocusLineRow({
 }) {
   const isMobile = useIsMobile();
   const hasNat = line.nat.length > 0 || line.snat.length > 0;
+  // Hit policies decide how the row reads: a path whose every hit is deny is a
+  // denied path, even though the NAT row itself only says 已关联.
+  const verdict = lineVerdict(line);
+  const denied = verdict === "deny";
   const accent =
-    line.action === "unassociated"
+    verdict === "unassociated"
       ? "border-l-amber-500"
-      : line.action === "deny"
+      : denied
         ? "border-l-destructive"
-        : line.action === "associated"
+        : verdict === "associated"
           ? "border-l-blue-500/70"
           : hasNat
             ? "border-l-blue-500/70"
             : "border-l-emerald-500/60";
+  const tone = denied ? "bg-destructive/[0.07]" : "bg-background/40";
 
   if (isMobile) {
     return (
       <div
         className={cn(
-          "rounded-lg border border-border border-l-4 bg-background/40 p-2.5 text-xs",
+          "rounded-lg border border-border border-l-4 p-2.5 text-xs",
+          tone,
           accent,
         )}
       >
@@ -321,7 +327,7 @@ export function FocusLineRow({
             {svcExtra}
           </div>
           <div className="flex shrink-0 items-center justify-end gap-1.5">
-            <ActionBadge action={line.action} />
+            <ActionBadge action={verdict} />
             {line.policies.length > 0 && <PolicyCountBadge policies={line.policies} />}
           </div>
         </div>
@@ -332,7 +338,8 @@ export function FocusLineRow({
   return (
     <div
       className={cn(
-        "grid items-center gap-x-2 gap-y-1 rounded-md border border-border border-l-4 bg-background/40 px-2 py-1.5 text-xs",
+        "grid items-center gap-x-2 gap-y-1 rounded-md border border-border border-l-4 px-2 py-1.5 text-xs",
+        tone,
         accent,
         FOCUS_GRID,
       )}
@@ -359,7 +366,7 @@ export function FocusLineRow({
         {svcExtra}
       </div>
       <div className="flex shrink-0 items-center justify-end gap-1.5 whitespace-nowrap pl-1">
-        <ActionBadge action={line.action} />
+        <ActionBadge action={verdict} />
         {line.policies.length > 0 && <PolicyCountBadge policies={line.policies} />}
       </div>
     </div>
@@ -581,12 +588,18 @@ export function ActionBadge({ action }: { action: string }) {
 export function PolicyCountBadge({ policies }: { policies: FocusLine["policies"] }) {
   const [showLineNo] = useShowLineNumbers();
   const [showZonePref] = useShowPolicyZone();
+  const allDeny = policies.length > 0 && policies.every((p) => p.action === "deny");
   return (
     <Popover>
       <PopoverTrigger asChild>
         <button
           type="button"
-          className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-1.5 py-0.5 text-[11px] text-muted-foreground hover:border-primary/40 hover:text-foreground"
+          className={cn(
+            "inline-flex items-center gap-1 rounded-md border bg-background px-1.5 py-0.5 text-[11px] hover:border-primary/40 hover:text-foreground",
+            allDeny
+              ? "border-destructive/40 text-destructive"
+              : "border-border text-muted-foreground",
+          )}
         >
           <Layers className="h-3 w-3" />
           策略 × {policies.length}

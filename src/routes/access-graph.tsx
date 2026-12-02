@@ -43,6 +43,7 @@ import { ObjectName } from "@/components/ObjectPreview";
 import { cn } from "@/lib/utils";
 
 import { groupBy, FocusLineStack, FocusLineHead, NodeChip, SvcChip } from "@/components/access/FocusRows";
+import { countPolicyActions, lineVerdict } from "@/components/access/portPresentation";
 import {
   countUnassociatedLines,
   filterAccessLinesByAssociation,
@@ -561,7 +562,7 @@ function SrcFocusView({ src, lines }: { src: string; lines: FocusLine[] }) {
   const byDst = useMemo(() => groupBy(lines, (l) => l.dst), [lines]);
   return (
     <div className="space-y-3">
-      <FocusHeader anchor={{ name: src, role: "src" }} count={lines.length} />
+      <FocusHeader anchor={{ name: src, role: "src" }} count={lines.length} lines={lines} />
       {[...byDst.entries()].map(([dst, rows]) => (
         <FocusCard key={dst}>
           <div className="mb-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
@@ -581,10 +582,14 @@ function GroupSummary({ rows }: { rows: FocusLine[] }) {
   const total = rows.length;
   const natRows = rows.filter((r) => r.nat.length > 0).length;
   const snatRows = rows.filter((r) => r.snat.length > 0).length;
-  const permitRows = rows.filter((r) => r.action === "permit").length;
-  const denyRows = rows.filter((r) => r.action === "deny").length;
-  const associatedRows = rows.filter((r) => r.action === "associated").length;
-  const unassociatedRows = rows.filter((r) => r.action === "unassociated").length;
+  const denyRows = rows.filter((r) => lineVerdict(r) === "deny").length;
+  // A row whose every hit is deny is a denied path, so it must not also count
+  // as 已关联 in the same summary.
+  const associatedRows = rows.filter(
+    (r) => r.policies.length > 0 && lineVerdict(r) !== "deny",
+  ).length;
+  const unassociatedRows = rows.filter((r) => r.policies.length === 0).length;
+  const { permit, deny } = countPolicyActions(rows);
   const parts: { label: string; cls?: string }[] = [{ label: `${total} 条` }];
   if (natRows > 0)
     parts.push({ label: `DNAT ${natRows}`, cls: "text-amber-700 dark:text-amber-300" });
@@ -600,13 +605,15 @@ function GroupSummary({ rows }: { rows: FocusLine[] }) {
       label: `未关联 ${unassociatedRows}`,
       cls: "text-amber-700 dark:text-amber-300 font-medium",
     });
-  if (permitRows > 0)
-    parts.push({ label: `permit ${permitRows}`, cls: "text-emerald-700 dark:text-emerald-300" });
-  if (denyRows > 0) parts.push({ label: `deny ${denyRows}`, cls: "text-destructive" });
+  if (permit > 0)
+    parts.push({ label: `permit ${permit}`, cls: "text-emerald-700 dark:text-emerald-300" });
+  if (deny > 0) parts.push({ label: `deny ${deny}`, cls: "text-destructive" });
+  if (denyRows > 0)
+    parts.push({ label: `拒绝路径 ${denyRows}`, cls: "text-destructive" });
   return (
     <span
       className="flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground sm:ml-auto"
-      title="DNAT 按转换后目的与服务关联；SNAT 按转换前源、目的与服务关联"
+      title="permit / deny 按本组命中策略去重统计；DNAT 按转换后目的与服务关联，SNAT 按转换前源、目的与服务关联"
     >
       {parts.map((p, i) => (
         <React.Fragment key={i}>
@@ -624,7 +631,7 @@ function DstFocusView({ dst, lines }: { dst: string; lines: FocusLine[] }) {
   const bySrc = useMemo(() => groupBy(lines, (l) => l.src), [lines]);
   return (
     <div className="space-y-3">
-      <FocusHeader anchor={{ name: dst, role: "dst" }} count={lines.length} />
+      <FocusHeader anchor={{ name: dst, role: "dst" }} count={lines.length} lines={lines} />
       {[...bySrc.entries()].map(([src, rows]) => (
         <FocusCard key={src}>
           <div className="mb-2 flex min-w-0 flex-wrap items-center gap-2 text-xs text-muted-foreground">
@@ -654,6 +661,7 @@ function SvcFocusView({ svc, lines }: { svc: string; lines: FocusLine[] }) {
         anchor={{ name: svc, role: "svc" }}
         count={lines.length}
         serviceNames={serviceNames}
+        lines={lines}
       />
       {[...byDst.entries()].map(([dst, rows]) => (
         <FocusCard key={dst}>
@@ -676,11 +684,14 @@ function FocusHeader({
   anchor,
   count,
   serviceNames = [],
+  lines = [],
 }: {
   anchor: { name: string; role: "src" | "dst" | "svc" };
   count: number;
   serviceNames?: string[];
+  lines?: FocusLine[];
 }) {
+  const { permit, deny } = countPolicyActions(lines);
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-2 text-sm">
       <span className="shrink-0 text-muted-foreground">当前焦点</span>
@@ -690,6 +701,18 @@ function FocusHeader({
         <NodeChip name={anchor.name} role={anchor.role} />
       )}
       <span className="text-xs text-muted-foreground">· {count} 条 FlowGroup</span>
+      {(permit > 0 || deny > 0) && (
+        <span
+          className="flex items-center gap-1.5 text-[11px] text-muted-foreground"
+          title="permit / deny 按命中策略去重统计"
+        >
+          {permit > 0 && (
+            <span className="text-emerald-700 dark:text-emerald-300">permit {permit}</span>
+          )}
+          {permit > 0 && deny > 0 && <span className="opacity-40">·</span>}
+          {deny > 0 && <span className="text-destructive">deny {deny}</span>}
+        </span>
+      )}
     </div>
   );
 }
@@ -703,16 +726,18 @@ function FocusCard({ children }: { children: React.ReactNode }) {
 const COLLAPSE_THRESHOLD = 12;
 
 function sortRows(rows: FocusLine[]): FocusLine[] {
-  const score = (l: FocusLine) =>
-    l.action === "unassociated"
+  const score = (l: FocusLine) => {
+    const v = lineVerdict(l);
+    return v === "unassociated"
       ? 0
-      : l.action === "deny"
+      : v === "deny"
         ? 1
-        : l.action === "associated"
+        : v === "associated"
           ? 2
-          : l.action === "permit"
+          : v === "permit"
             ? 3
             : 4;
+  };
   return [...rows].sort(
     (a, b) =>
       score(a) - score(b) ||
