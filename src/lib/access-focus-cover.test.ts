@@ -20,3 +20,23 @@ test("focusing a specific source also lists any-source paths that apply to it", 
   const out = filterLinesByFocus(lines, "src", "财富大厦统一出口", cfg);
   assert.ok(out.some((l) => l.src === "any" && l.nat.length > 0));
 });
+
+test("any-source rows keep only policies that apply to the focused source", () => {
+  const cfg = parseConfig(
+    [
+      CFG,
+      "address 其他来源",
+      " host-address 10.9.9.9",
+      "policy 1",
+      " src-addr 其他来源",
+      " dst-addr 192.0.2.40",
+      " service any",
+      " action permit",
+      " enable",
+      "exit",
+    ].join("\n"),
+  );
+  const out = filterLinesByFocus(getFocusLines(cfg), "src", "财富大厦统一出口", cfg);
+  assert.ok(out.length > 0);
+  for (const l of out) assert.equal(l.policies.length, 0);
+});

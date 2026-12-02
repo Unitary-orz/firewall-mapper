@@ -1219,7 +1219,33 @@ export function filterLinesByFocus(
   if (!id) return [];
   const expand =
     cfg && (focus === "src" || focus === "dst") ? collectAddressMembers(id, cfg) : null;
-  return lines.filter((l) => {
+  return lines
+    .filter((l) => matchesFocus(l))
+    .map((l) => narrowToFocus(l))
+    .filter((l): l is FocusLine => l !== null);
+
+  // A broader row (any / enclosing range) only keeps the policies that really
+  // apply to the focused object, so its hit list never shows other sources.
+  function narrowToFocus(l: FocusLine): FocusLine | null {
+    if (!cfg || id === "any" || focus === "svc") return l;
+    const side = focus === "src" ? l.src : l.dst;
+    if (side === id) return l;
+    const policies = l.policies.filter((p) =>
+      addrMatches(focus === "src" ? p.srcAddr : p.dstAddr, id, cfg),
+    );
+    if (policies.length === l.policies.length) return l;
+    const natRow = l.action === "associated" || l.action === "unassociated";
+    // A policy-only row exists solely through its policies; none apply here.
+    if (!natRow && policies.length === 0) return null;
+    return {
+      ...l,
+      action: natRow ? (policies.length > 0 ? "associated" : "unassociated") : l.action,
+      policies,
+      serviceNames: [...new Set(policies.flatMap((p) => serviceNamesForPort(p.service, l.service, cfg)))],
+    };
+  }
+
+  function matchesFocus(l: FocusLine): boolean {
     if (focus === "src") {
       if (id === "any") return l.src === "any";
       // A broader object (any, a covering subnet/range) also applies to this one.
@@ -1253,7 +1279,7 @@ export function filterLinesByFocus(
     return serviceToPorts(id, cfg).some(
       (p) => portCovers(p, l.service) || portCovers(l.service, p),
     );
-  });
+  }
 }
 
 function flowMatchSvc(f: Flow, value: string | undefined, cfg: ParsedConfig): boolean {
