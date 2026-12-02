@@ -17,3 +17,7 @@
 ## 技术细节
 - `src/lib/changelog.ts`：`APP_VERSION = "2.1"`，在 `CHANGELOG` 数组开头插入 2.1 条目。
 - 首次查看提示点随版本号变化自动重新出现（按现有逻辑核对）。
+
+## 旧版本折叠
+- 更新说明弹窗里 V2.1 默认展开，V2.0 及更早版本默认折叠，只显示版本号和日期，点击可展开查看。
+- `src/components/changelog/ChangelogDialog.tsx`：第一条（最新）展开，其余用折叠区块包裹。
